@@ -78,12 +78,12 @@ plt.show()
 
 dados = np.column_stack((t_out, u, Ia, theta, omega))
 np.savetxt(
-    'referencia_hil.csv',
+    'referencia_dispositivo_hil.csv',
     dados,
     delimiter=',',
     header='tempo_s,Ea_V,Ia_A,theta_rad,omega_rad_s',
     comments=''
 )
 
-print("\nDados salvos em referencia_hil.csv")
+print("\nDados salvos em referencia_dispositivo_hil.csv")
 print("Figura salva em resposta_degrau_continuo.png")

@@ -29,7 +29,7 @@ void setup() {
 
   Serial.println();
   Serial.println("=====================================");
-  Serial.println(" HIL - Modelo discreto do motor DC");
+  Serial.println(" Dispositivo de HIL - Modelo discreto do motor DC");
   Serial.println(" Envie RUN para iniciar a simulacao");
   Serial.println("=====================================");
 }

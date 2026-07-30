@@ -66,7 +66,7 @@ plt.show()
 
 dados = np.column_stack((np.arange(N), t, U, Ia, theta, omega))
 np.savetxt(
-    'referencia_hil.csv',
+    'referencia_dispositivo_hil.csv',
     dados,
     delimiter=',',
     header='k,tempo_s,Ea_V,Ia_A,theta_rad,omega_rad_s',
@@ -74,7 +74,7 @@ np.savetxt(
 )
 
 print(f"\n{N} amostras geradas ({t_final}s @ {1/Ts:.0f}Hz)")
-print("Referencia salva em referencia_hil.csv")
+print("Referencia salva em referencia_dispositivo_hil.csv")
 print("Figura salva em resposta_degrau_discreto.png")
 
 print("\n--- Matrizes para o firmware (Arduino/C) ---")

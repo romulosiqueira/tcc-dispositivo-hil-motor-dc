@@ -1,8 +1,8 @@
 import numpy as np
 import matplotlib.pyplot as plt
 
-ARQUIVO_SIMULADO = 'referencia_hil.csv'
-ARQUIVO_HIL = 'hil_capturado.csv'
+ARQUIVO_SIMULADO = 'referencia_dispositivo_hil.csv'
+ARQUIVO_HIL = 'dispositivo_hil_capturado.csv'
 
 
 def carregar(caminho):
@@ -27,28 +27,28 @@ t = t_sim[:N]
 fig, axs = plt.subplots(3, 1, figsize=(9, 10), sharex=True)
 
 axs[0].plot(t, Ia_sim[:N], 'b-', label='Simulado (Python)')
-axs[0].plot(t, Ia_hil[:N], 'r--', label='HIL (Pico)')
+axs[0].plot(t, Ia_hil[:N], 'r--', label='Dispositivo de HIL (Pico)')
 axs[0].set_ylabel('Ia (A)')
 axs[0].legend()
 axs[0].grid(True)
 
 axs[1].plot(t, theta_sim[:N], 'b-', label='Simulado (Python)')
-axs[1].plot(t, theta_hil[:N], 'r--', label='HIL (Pico)')
+axs[1].plot(t, theta_hil[:N], 'r--', label='Dispositivo de HIL (Pico)')
 axs[1].set_ylabel(r'$\theta$ (rad)')
 axs[1].legend()
 axs[1].grid(True)
 
 axs[2].plot(t, omega_sim[:N], 'b-', label='Simulado (Python)')
-axs[2].plot(t, omega_hil[:N], 'r--', label='HIL (Pico)')
+axs[2].plot(t, omega_hil[:N], 'r--', label='Dispositivo de HIL (Pico)')
 axs[2].set_ylabel(r'$\omega$ (rad/s)')
 axs[2].set_xlabel('Tempo (s)')
 axs[2].legend()
 axs[2].grid(True)
 
-fig.suptitle('Comparacao: Simulacao (Python) x HIL (Pico)')
+fig.suptitle('Comparacao: Simulacao (Python) x Dispositivo de HIL (Pico)')
 plt.tight_layout()
-plt.savefig('comparacao_simulacao_hil.png', dpi=150)
+plt.savefig('comparacao_simulacao_dispositivo_hil.png', dpi=150)
 plt.show()
 
 print(f"{N} amostras comparadas.")
-print("Grafico salvo em comparacao_simulacao_hil.png")
+print("Grafico salvo em comparacao_simulacao_dispositivo_hil.png")

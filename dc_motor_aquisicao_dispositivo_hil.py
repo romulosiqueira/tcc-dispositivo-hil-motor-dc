@@ -5,7 +5,7 @@ import serial
 
 PORTA = 'COM3'
 BAUD = 115200
-ARQUIVO_SAIDA = 'hil_capturado.csv'
+ARQUIVO_SAIDA = 'dispositivo_hil_capturado.csv'
 TIMEOUT_LINHA = 2.0
 TIMEOUT_INATIVIDADE = 10.0
 

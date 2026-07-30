@@ -1,7 +1,7 @@
 import numpy as np
 
-ARQUIVO_SIMULADO = 'referencia_hil.csv'
-ARQUIVO_HIL = 'hil_capturado.csv'
+ARQUIVO_SIMULADO = 'referencia_dispositivo_hil.csv'
+ARQUIVO_HIL = 'dispositivo_hil_capturado.csv'
 ARQUIVO_SAIDA = 'validacao_metricas.csv'
 
 UNIDADES = {'Ia': 'A', 'theta': 'rad', 'omega': 'rad/s'}
@@ -21,7 +21,7 @@ hil = carregar(ARQUIVO_HIL)
 
 N = min(len(sim['Ia']), len(hil['Ia']))
 if len(sim['Ia']) != len(hil['Ia']):
-    print(f"AVISO: numero de amostras diferente (simulado={len(sim['Ia'])}, HIL={len(hil['Ia'])}). Comparando ate {N}.")
+    print(f"AVISO: numero de amostras diferente (simulado={len(sim['Ia'])}, Dispositivo de HIL={len(hil['Ia'])}). Comparando ate {N}.")
 
 linhas = []
 print(f"{'Estado':<10} {'Erro max abs':>16} {'RMSE':>16} {'Erro % (faixa)':>16}")
