@@ -1,0 +1,13 @@
+.program pulso_encoder
+.side_set 1
+
+    pull block           side 0
+    mov y, osr            side 0
+.wrap_target
+    mov x, y              side 1
+loop_alto:
+    jmp x-- loop_alto      side 1
+    mov x, y               side 0
+loop_baixo:
+    jmp x-- loop_baixo     side 0
+.wrap

@@ -1,3 +1,6 @@
+#include "hardware/clocks.h"
+#include "pulso_encoder.pio.h"
+
 const float Ts = 0.001f;
 
 float Ad[3][3] = {
@@ -12,17 +15,45 @@ float Ea = 0.0f;
 
 const float PPR = 400.0f;
 const int PINO_ENCODER = 4;
-const float FREQ_MINIMA_HZ = 2.0f;
 
-unsigned long semiPeriodoPulso_us = 0;
-unsigned long proximoPulso = 0;
-bool pulsoEstado = false;
+const uint32_t Y_CONST = 598;
+const float CICLOS_POR_PERIODO = 2.0f * ((float)Y_CONST + 2.0f);
+
+PIO pioEncoder = pio0;
+int smEncoder = -1;
+uint offsetEncoder;
+
 uint32_t freqEncoderAtual = 0;
 
 uint32_t contadorAmostras = 0;
 const uint32_t AMOSTRAS_POR_PRINT = 100;
+uint32_t contadorPrints = 0;
+const uint32_t PRINTS_POR_CABECALHO = 20;
 
 unsigned long proximo;
+
+void configurarPioEncoder() {
+  offsetEncoder = pio_add_program(pioEncoder, &pulso_encoder_program);
+  smEncoder = pio_claim_unused_sm(pioEncoder, true);
+
+  pio_sm_config c = pulso_encoder_program_get_default_config(offsetEncoder);
+  sm_config_set_sideset_pins(&c, PINO_ENCODER);
+  sm_config_set_clkdiv(&c, 1.0f);
+
+  pio_gpio_init(pioEncoder, PINO_ENCODER);
+  pio_sm_set_consecutive_pindirs(pioEncoder, smEncoder, PINO_ENCODER, 1, true);
+
+  pio_sm_init(pioEncoder, smEncoder, offsetEncoder, &c);
+  pio_sm_set_enabled(pioEncoder, smEncoder, true);
+
+  pio_sm_put_blocking(pioEncoder, smEncoder, Y_CONST);
+}
+
+void imprimirCabecalho() {
+  Serial.println();
+  Serial.println("  tempo_ms |     Ea_V |      Ia_A |   theta_rad | omega_rad_s |  freq_Hz");
+  Serial.println("-----------+----------+-----------+-------------+-------------+---------");
+}
 
 void setup() {
   Serial.begin(115200);
@@ -33,41 +64,45 @@ void setup() {
 
   Serial.println();
   Serial.println("=====================================");
-  Serial.println(" Dispositivo de HIL - execucao continua");
+  Serial.println(" Dispositivo de HIL - execucao continua (encoder via PIO)");
   Serial.println(" Comando: V <valor>   ex: V 12.0");
   Serial.println("=====================================");
-  Serial.println("millis_ms,Ea_V,Ia_A,theta_rad,omega_rad_s,freq_encoder_hz");
+  imprimirCabecalho();
 
-  pinMode(PINO_ENCODER, OUTPUT);
-  digitalWrite(PINO_ENCODER, LOW);
+  configurarPioEncoder();
 
   proximo = micros();
-  proximoPulso = proximo;
 }
 
 void atualizarFrequenciaEncoder(float omega) {
   float freqCalc = (PPR * fabsf(omega)) / (2.0f * PI);
+  if (freqCalc < 1.0f) {
+    freqCalc = 1.0f;
+  }
   freqEncoderAtual = (uint32_t)(freqCalc + 0.5f);
 
-  if (freqEncoderAtual < (uint32_t)FREQ_MINIMA_HZ) {
-    semiPeriodoPulso_us = 0;
-    if (pulsoEstado) {
-      pulsoEstado = false;
-      digitalWrite(PINO_ENCODER, LOW);
-    }
-  } else {
-    semiPeriodoPulso_us = (unsigned long)(500000.0f / (float)freqEncoderAtual);
+  float clkSysHz = (float)clock_get_hz(clk_sys);
+  float divisor = clkSysHz / (CICLOS_POR_PERIODO * freqCalc);
+
+  if (divisor < 1.0f) {
+    divisor = 1.0f;
   }
+  if (divisor > 65536.0f) {
+    divisor = 65536.0f;
+  }
+
+  pio_sm_set_clkdiv(pioEncoder, smEncoder, divisor);
 }
 
-void verificarPulsoEncoder() {
-  if (semiPeriodoPulso_us == 0) {
-    return;
-  }
-  if ((long)(micros() - proximoPulso) >= 0) {
-    pulsoEstado = !pulsoEstado;
-    digitalWrite(PINO_ENCODER, pulsoEstado ? HIGH : LOW);
-    proximoPulso += semiPeriodoPulso_us;
+void imprimirLinhaDados() {
+  char buf[96];
+  snprintf(buf, sizeof(buf), "%10lu | %8.4f | %9.6f | %11.6f | %11.6f | %7lu",
+           millis(), Ea, x[0], x[1], x[2], (unsigned long)freqEncoderAtual);
+  Serial.println(buf);
+
+  contadorPrints++;
+  if (contadorPrints % PRINTS_POR_CABECALHO == 0) {
+    imprimirCabecalho();
   }
 }
 
@@ -89,7 +124,6 @@ void processarComando() {
 void loop() {
   proximo += (unsigned long)(Ts * 1e6f);
   while ((long)(micros() - proximo) < 0) {
-    verificarPulsoEncoder();
     if (Serial.available() > 0) {
       processarComando();
     }
@@ -110,16 +144,6 @@ void loop() {
 
   contadorAmostras++;
   if (contadorAmostras % AMOSTRAS_POR_PRINT == 0) {
-    Serial.print(millis());
-    Serial.print(",");
-    Serial.print(Ea, 4);
-    Serial.print(",");
-    Serial.print(x[0], 6);
-    Serial.print(",");
-    Serial.print(x[1], 6);
-    Serial.print(",");
-    Serial.print(x[2], 6);
-    Serial.print(",");
-    Serial.println(freqEncoderAtual);
+    imprimirLinhaDados();
   }
 }
