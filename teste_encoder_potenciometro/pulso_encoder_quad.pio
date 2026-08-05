@@ -1,0 +1,35 @@
+.program pulso_encoder_quad
+.side_set 2
+
+    pull block                side 0b00
+    mov y, osr                 side 0b00
+inicio:
+    jmp pin reverso              side 0b00
+avante:
+    mov x, y                      side 0b00
+avante_e1:
+    jmp x-- avante_e1               side 0b00
+    mov x, y                        side 0b01
+avante_e2:
+    jmp x-- avante_e2                 side 0b01
+    mov x, y                          side 0b11
+avante_e3:
+    jmp x-- avante_e3                   side 0b11
+    mov x, y                            side 0b10
+avante_e4:
+    jmp x-- avante_e4                     side 0b10
+    jmp inicio                              side 0b10
+reverso:
+    mov x, y                      side 0b00
+reverso_e1:
+    jmp x-- reverso_e1              side 0b00
+    mov x, y                        side 0b10
+reverso_e2:
+    jmp x-- reverso_e2                side 0b10
+    mov x, y                          side 0b11
+reverso_e3:
+    jmp x-- reverso_e3                  side 0b11
+    mov x, y                            side 0b01
+reverso_e4:
+    jmp x-- reverso_e4                    side 0b01
+    jmp inicio                              side 0b01

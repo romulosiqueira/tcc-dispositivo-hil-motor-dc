@@ -1,5 +1,4 @@
-#include "hardware/clocks.h"
-#include "pulso_encoder.pio.h"
+#include "encoder.h"
 
 const float Ts = 0.001f;
 
@@ -14,14 +13,9 @@ float x[3] = {0.0f, 0.0f, 0.0f};
 float Ea = 0.0f;
 
 const float PPR = 400.0f;
-const int PINO_ENCODER = 4;
-
-const uint32_t Y_CONST = 598;
-const float CICLOS_POR_PERIODO = 2.0f * ((float)Y_CONST + 2.0f);
-
-PIO pioEncoder = pio0;
-int smEncoder = -1;
-uint offsetEncoder;
+const int PINO_ENCODER_A = 4;
+const int PINO_ENCODER_B = 5;
+const int PINO_DIRECAO = 6;
 
 uint32_t freqEncoderAtual = 0;
 
@@ -32,27 +26,10 @@ const uint32_t PRINTS_POR_CABECALHO = 20;
 
 unsigned long proximo;
 
-void configurarPioEncoder() {
-  offsetEncoder = pio_add_program(pioEncoder, &pulso_encoder_program);
-  smEncoder = pio_claim_unused_sm(pioEncoder, true);
-
-  pio_sm_config c = pulso_encoder_program_get_default_config(offsetEncoder);
-  sm_config_set_sideset_pins(&c, PINO_ENCODER);
-  sm_config_set_clkdiv(&c, 1.0f);
-
-  pio_gpio_init(pioEncoder, PINO_ENCODER);
-  pio_sm_set_consecutive_pindirs(pioEncoder, smEncoder, PINO_ENCODER, 1, true);
-
-  pio_sm_init(pioEncoder, smEncoder, offsetEncoder, &c);
-  pio_sm_set_enabled(pioEncoder, smEncoder, true);
-
-  pio_sm_put_blocking(pioEncoder, smEncoder, Y_CONST);
-}
-
 void imprimirCabecalho() {
   Serial.println();
-  Serial.println("  tempo_ms |     Ea_V |      Ia_A |   theta_rad | omega_rad_s |  freq_Hz");
-  Serial.println("-----------+----------+-----------+-------------+-------------+---------");
+  Serial.println("  tempo_ms |     Ea_V |      Ia_A |   theta_rad | omega_rad_s |      rpm |  freq_Hz | dir");
+  Serial.println("-----------+----------+-----------+-------------+-------------+----------+----------+------");
 }
 
 void setup() {
@@ -64,40 +41,25 @@ void setup() {
 
   Serial.println();
   Serial.println("=====================================");
-  Serial.println(" Dispositivo de HIL - execucao continua (encoder via PIO)");
+  Serial.println(" Dispositivo de HIL - execucao continua (encoder desacoplado, entrada em RPM)");
   Serial.println(" Comando: V <valor>   ex: V 12.0");
   Serial.println("=====================================");
   imprimirCabecalho();
 
-  configurarPioEncoder();
+  encoderIniciar(PINO_ENCODER_A, PINO_ENCODER_B, PINO_DIRECAO, PPR);
 
   proximo = micros();
 }
 
-void atualizarFrequenciaEncoder(float omega) {
-  float freqCalc = (PPR * fabsf(omega)) / (2.0f * PI);
-  if (freqCalc < 1.0f) {
-    freqCalc = 1.0f;
-  }
-  freqEncoderAtual = (uint32_t)(freqCalc + 0.5f);
-
-  float clkSysHz = (float)clock_get_hz(clk_sys);
-  float divisor = clkSysHz / (CICLOS_POR_PERIODO * freqCalc);
-
-  if (divisor < 1.0f) {
-    divisor = 1.0f;
-  }
-  if (divisor > 65536.0f) {
-    divisor = 65536.0f;
-  }
-
-  pio_sm_set_clkdiv(pioEncoder, smEncoder, divisor);
+float omegaParaRPM(float omega) {
+  return omega * 60.0f / (2.0f * PI);
 }
 
-void imprimirLinhaDados() {
-  char buf[96];
-  snprintf(buf, sizeof(buf), "%10lu | %8.4f | %9.6f | %11.6f | %11.6f | %7lu",
-           millis(), Ea, x[0], x[1], x[2], (unsigned long)freqEncoderAtual);
+void imprimirLinhaDados(float rpm) {
+  char buf[112];
+  snprintf(buf, sizeof(buf), "%10lu | %8.4f | %9.6f | %11.6f | %11.6f | %8.2f | %8lu | %s",
+           millis(), Ea, x[0], x[1], x[2], rpm, (unsigned long)freqEncoderAtual,
+           encoderDirecaoReversa() ? "TRAS" : "FRENTE");
   Serial.println(buf);
 
   contadorPrints++;
@@ -140,10 +102,12 @@ void loop() {
   x[1] = x_novo[1];
   x[2] = x_novo[2];
 
-  atualizarFrequenciaEncoder(x[2]);
+  float rpm = omegaParaRPM(x[2]);
+  encoderDefinirRPM(rpm);
+  freqEncoderAtual = (uint32_t)(encoderObterFrequenciaHz() + 0.5f);
 
   contadorAmostras++;
   if (contadorAmostras % AMOSTRAS_POR_PRINT == 0) {
-    imprimirLinhaDados();
+    imprimirLinhaDados(rpm);
   }
 }
