@@ -29,7 +29,7 @@ print("\nBd =")
 print(Bd)
 
 Ea_step = 12.0
-t_final = 5.0
+t_final = 30.0
 N = int(t_final / Ts)
 
 x = np.zeros((3, 1))

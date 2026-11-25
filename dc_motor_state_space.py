@@ -45,7 +45,7 @@ print(f"  T_max (10x): {tau_min/10*1000:.3f} ms  ->  fs = {10/tau_min:.1f} Hz")
 print(f"  T_min (30x): {tau_min/30*1000:.3f} ms  ->  fs = {30/tau_min:.1f} Hz")
 
 Ea_step = 12.0
-t_final = 5.0
+t_final = 30.0
 dt = 0.001
 t = np.arange(0, t_final, dt)
 u = Ea_step * np.ones_like(t)
